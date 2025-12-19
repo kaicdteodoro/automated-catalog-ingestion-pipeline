@@ -1,0 +1,470 @@
+{
+  "name": "catalog_ingestion",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        96
+      ],
+      "id": "9c58d053-fe5a-41df-a7f9-f2543c721a59",
+      "name": "Start Ingestion Pipeline"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "10LY7_Bk4HLYhBrARrLQ8CyGJJ1unn8K4",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        224,
+        96
+      ],
+      "id": "b20421ae-2af1-4f4b-b1f3-b3bfb5f0e13a",
+      "name": "Download Product Spreadsheet",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "F66bMfQXgSIH6spt",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        448,
+        96
+      ],
+      "id": "0051fc4a-ffb3-4070-b206-57f374c16a63",
+      "name": "Download Product Spreadsheet1"
+    },
+    {
+      "parameters": {
+        "maxItems": 5
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        672,
+        96
+      ],
+      "id": "eaefe7cc-49d2-439a-b24a-164b6492ccf7",
+      "name": "Limit Items (Dev Mode)"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        896,
+        96
+      ],
+      "id": "b0a920c4-2ab7-4642-bded-d7d439170e0c",
+      "name": "Iterate Products"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.imagens_zip_url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1120,
+        24
+      ],
+      "id": "dae808a2-1c9d-421c-a8a0-2bc0959dc428",
+      "name": "Download Supplier Images (ZIP)"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/data/catalog_bc/{{$json.codigo_sku}}.zip",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        24
+      ],
+      "id": "d6a6b588-1467-4058-af50-19b1f28d5c02",
+      "name": "Save ZIP to Disk"
+    },
+    {
+      "parameters": {
+        "command": "=mkdir -p /data/catalog_bc/{{$json.codigo_sku}} && unzip -o -j /data/catalog_bc/{{$json.codigo_sku}}.zip -d /data/catalog_bc/{{$json.codigo_sku}} && rm /data/catalog_bc/{{$json.codigo_sku}}.zip && node /home/node/scripts/bc/process-images.js {{$json.codigo_sku}}"
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        -48
+      ],
+      "id": "833d9c24-77cb-489e-beb8-65ddcbd2f83b",
+      "name": "Process Images & Generate Media Manifest"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const lines = $json.stdout\n  .trim()\n  .split('\\n');\n\nconst lastLine = lines[lines.length - 1];\n\nconst result = JSON.parse(lastLine);\n\nreturn {\n  sku: result.sku,\n  media_manifest_path: result.media_manifest_path,\n  images_converted: result.images_converted\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        -48
+      ],
+      "id": "3da347c3-c253-4b53-a226-81d59b8b15bf",
+      "name": "Parse Media Script Output"
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $json.media_manifest_path }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        -48
+      ],
+      "id": "316b1d45-0930-4ee7-8e23-14c211889dda",
+      "name": "Load Media Manifest File"
+    },
+    {
+      "parameters": {
+        "operation": "fromJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        -48
+      ],
+      "id": "a9c0f2d9-e72a-4664-9251-4d04b770ba9d",
+      "name": "Parse Media Manifest JSON"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2464,
+        24
+      ],
+      "id": "65ab6724-1331-408b-9269-ec6db869ffc5",
+      "name": "Merge Spreadsheet + Media Data"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// ==========================\n// INPUTS\n// ==========================\nconst media = $json.data;          // manifest.media.json\nconst row = $json;                 // dados da planilha\n\n// ==========================\n// HELPERS\n// ==========================\nconst slugify = (text) =>\n  text\n    .toLowerCase()\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .replace(/[^a-z0-9]+/g, '-')\n    .replace(/(^-|-$)/g, '');\n\n// ==========================\n// MANIFEST FINAL ABSOLUTO\n// ==========================\nconst manifest = {\n  sku: row.codigo_sku,\n\n  product: {\n    title: row.post_title,\n    slug: slugify(row.post_title),\n    status: \"publish\",\n    type: \"produtos\"\n  },\n\n  taxonomy: {\n    \"categoria-produto\": [row.categoria]\n  },\n\n  descriptions: {\n    short: row.descricao_curta,\n    technical: row.descricao_tecnica\n  },\n\n  attributes: {\n    available_colors: media.attributes.available_colors,\n    materials: media.attributes.materials\n  },\n\n  media: {\n    featured: media.media.images[0]?.file || null,\n    gallery: media.media.images\n  },\n\n  acf: {\n    codigo_sku: row.codigo_sku,\n    cores_disponiveis: media.attributes.available_colors,\n    descricao_curta: row.descricao_curta,\n    descricao_tecnica: row.descricao_tecnica\n  },\n\n  meta: {\n    codigo_fornecedor: row.codigo_fornecedor,\n    source: \"xbzbrindes\",\n    generated_at: new Date().toISOString()\n  }\n};\n\nreturn manifest;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        24
+      ],
+      "id": "4715435d-97b3-45f6-8c6c-2d7d3bb9b570",
+      "name": "Build Final Product Manifest"
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {
+          "addBOM": true,
+          "format": true,
+          "encoding": "utf8",
+          "fileName": "manifest.json"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        2912,
+        -48
+      ],
+      "id": "2f060683-ac97-46d0-8d2d-cf1e17ec461f",
+      "name": "Convert Manifest to JSON File",
+      "alwaysOutputData": false,
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/data/catalog_bc/{{$json.sku}}/manifest.json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        3360,
+        24
+      ],
+      "id": "2294ad10-1647-458e-9458-5d28a2adf4c9",
+      "name": "Save Final Manifest"
+    },
+    {
+      "parameters": {
+        "command": "=[ -f /data/catalog_bc/{{$json.sku}}/manifest.json ] && rm -f /data/catalog_bc/{{$json.sku}}/manifest.media.json"
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        3584,
+        96
+      ],
+      "id": "e4e5f913-58c1-45b1-91fd-878c00d3528d",
+      "name": "Cleanup Media Manifest"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3136,
+        24
+      ],
+      "id": "2cdbe1ff-a0b7-44b2-8b2b-47fab8a74739",
+      "name": "Merge manifest.json + Final Manifest data"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start Ingestion Pipeline": {
+      "main": [
+        [
+          {
+            "node": "Download Product Spreadsheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Product Spreadsheet": {
+      "main": [
+        [
+          {
+            "node": "Download Product Spreadsheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Product Spreadsheet1": {
+      "main": [
+        [
+          {
+            "node": "Limit Items (Dev Mode)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit Items (Dev Mode)": {
+      "main": [
+        [
+          {
+            "node": "Iterate Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iterate Products": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Download Supplier Images (ZIP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Supplier Images (ZIP)": {
+      "main": [
+        [
+          {
+            "node": "Save ZIP to Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save ZIP to Disk": {
+      "main": [
+        [
+          {
+            "node": "Process Images & Generate Media Manifest",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Spreadsheet + Media Data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Process Images & Generate Media Manifest": {
+      "main": [
+        [
+          {
+            "node": "Parse Media Script Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Media Script Output": {
+      "main": [
+        [
+          {
+            "node": "Load Media Manifest File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Media Manifest File": {
+      "main": [
+        [
+          {
+            "node": "Parse Media Manifest JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Media Manifest JSON": {
+      "main": [
+        [
+          {
+            "node": "Merge Spreadsheet + Media Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Spreadsheet + Media Data": {
+      "main": [
+        [
+          {
+            "node": "Build Final Product Manifest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Final Product Manifest": {
+      "main": [
+        [
+          {
+            "node": "Convert Manifest to JSON File",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge manifest.json + Final Manifest data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Convert Manifest to JSON File": {
+      "main": [
+        [
+          {
+            "node": "Merge manifest.json + Final Manifest data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Final Manifest": {
+      "main": [
+        [
+          {
+            "node": "Cleanup Media Manifest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cleanup Media Manifest": {
+      "main": [
+        [
+          {
+            "node": "Iterate Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge manifest.json + Final Manifest data": {
+      "main": [
+        [
+          {
+            "node": "Save Final Manifest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "3d15c96e-fec2-4f13-909d-95a3146d1074",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "85a52088ac931325c96f69e2702b02307a7fb233310b5347b2a64fb05291181d"
+  },
+  "id": "FvRkavWKfRCO6Ov8",
+  "tags": []
+}
