@@ -1,0 +1,40 @@
+{
+  "sku": "PB-KIT-CH-05184B",
+  "product": {
+    "title": "Kit Churrasco 8 Pieces",
+    "slug": "kit-churrasco-8-pieces",
+    "status": "publish",
+    "type": "produtos"
+  },
+  "taxonomy": {
+    "categoria-produto": ["BBQ Kits"]
+  },
+  "descriptions": {
+    "short": "8-piece BBQ kit designed for corporate gifts and promotional campaigns.",
+    "technical": "<p><strong>About the product</strong></p><p>Ideal for barbecues and corporate gifting.</p>"
+  },
+  "attributes": {
+    "available_colors": [],
+    "materials": []
+  },
+  "media": {
+    "featured": "PB-KIT-CH-05184B-01.webp",
+    "gallery": [
+      {
+        "file": "PB-KIT-CH-05184B-01.webp",
+        "color_hex": null
+      }
+    ]
+  },
+  "acf": {
+    "codigo_sku": "PB-KIT-CH-05184B",
+    "cores_disponiveis": [],
+    "descricao_curta": "8-piece BBQ kit designed for corporate gifts and promotional campaigns.",
+    "descricao_tecnica": "<p><strong>About the product</strong></p>"
+  },
+  "meta": {
+    "codigo_fornecedor": "05184B",
+    "source": "supplier-x",
+    "generated_at": "2025-12-19T01:25:11Z"
+  }
+}
