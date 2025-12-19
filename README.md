@@ -90,6 +90,18 @@ Because the manifest is CMS-agnostic, it can be reused to publish products to di
 - Multi-supplier product ingestion
 - CMS catalog automation
 
+------
+
+## 🧩 Why this project matters
+
+This pipeline reflects real-world constraints:
+- Unstructured supplier data
+- Inconsistent media naming
+- CMS limitations
+- The need for reprocessing without data loss
+
+The architecture was designed to handle these challenges in a scalable and maintainable way.
+
 ---
 
 ## 🛡️ Authorship & License
